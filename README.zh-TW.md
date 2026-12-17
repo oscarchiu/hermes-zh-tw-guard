@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[Hermes Agent](https://hermes-agent.nousresearch.com/) 外掛：回覆裡混進簡體字時，自動換成台灣繁體，台灣本來就在用的字一個都不動。
+[Hermes Agent](https://hermes-agent.nousresearch.com/) 外掛：回覆裡混進簡體字時，自動換成台灣繁體；已經是繁體（Big5 裡有）的字不動。
 
 **適合誰：** 用繁體中文跑 Hermes 的人，尤其是用本機小模型（Qwen 等）的人。這類模型就算在提示裡寫了「只用繁體」，偶爾還是會冒出「说」「让」「刚」。
 
@@ -35,11 +35,21 @@ s2tw：  臺北的僱員說著話      （台、雇 也被改了）
 
 ## 安裝
 
-```sh
-hermes plugins install oscarchiu/hermes-zh-tw-guard --enable
-```
+1. 先裝 OpenCC（見「需求」），確認 `opencc --version` 能執行。沒裝的話外掛還是會載入，但什麼都不會改，只會在每則需要修正的回覆記一筆警告。
+2. 安裝外掛：
 
-要裝在預設以外的 profile，加上 `-p <profile>`：`hermes -p <profile> plugins install …`。Hermes 在新對話開始時載入外掛；通訊平台要重啟 gateway（`hermes gateway restart`）。用 `hermes plugins show zh-tw-guard` 確認。
+   ```sh
+   hermes plugins install oscarchiu/hermes-zh-tw-guard --enable
+   ```
+
+   要裝在預設以外的 profile，加上 `-p <profile>`：`hermes -p <profile> plugins install …`。Hermes 在新對話開始時載入外掛；通訊平台要重啟 gateway（`hermes gateway restart`）。
+3. 確認它真的有在轉換，不只是裝好了（`hermes plugins show` 只能證明有裝）。開一個新對話，請代理人逐字重複 `他刚才说`，回覆應該是 `他剛才說`，Hermes 的 log 也會有一行 `zh-tw-guard: replaced simplified characters`：
+
+   ```sh
+   grep zh-tw-guard ~/.hermes/logs/agent.log | tail -3
+   ```
+
+   （profile 的話是 `~/.hermes/profiles/<profile>/logs/agent.log`。）如果看到 `opencc not found`，代表 Hermes 執行時的 `PATH` 找不到第 1 步裝的 OpenCC，請設定 `opencc_path`。
 
 ## 設定
 
@@ -47,11 +57,13 @@ hermes plugins install oscarchiu/hermes-zh-tw-guard --enable
 
 | 設定 | 預設 | 說明 |
 |---|---|---|
-| `platforms` | `[]` | 只處理這些平台的回覆，例如 `["line", "telegram"]`。空的＝全部平台。 |
+| `platforms` | `[]` | 只處理這些平台的回覆，例如 `["line", "telegram"]`。名稱用 Hermes 自己的平台名稱（`config.yaml` 裡 `platforms:` 底下的鍵，加上 `cli`）。空的＝全部平台。 |
 | `skip_code` | `true` | 不動 code block 和行內 `code`。 |
 | `opencc_path` | `""` | `opencc` 的完整路徑。空的＝從 `PATH` 找（gateway 的 `PATH` 沒有 Homebrew 時要設）。 |
 
-## 測試
+## 測試（給貢獻者）
+
+在 clone 下來的 repo 裡（`git clone https://github.com/oscarchiu/hermes-zh-tw-guard.git`）：
 
 ```sh
 python3 -m unittest discover -s tests -v
@@ -63,6 +75,7 @@ hermes plugins validate .
 - 以 Big5 為準。少數台灣可用、但不在 Big5 裡的罕用字可能被轉換（「峯」會變「峰」）。
 - OpenCC 把某個詞轉成不同長度時，外掛改成逐字轉換那些簡體字，會失去詞的上下文（很少見）。
 - Big5 裡也有的簡體字抓不到：「干净」會變「干淨」（「净」有改，「干」沒改）。
+- 想保留的簡體原文（引用、專有名詞）也會被換掉，沒有針對單則訊息關掉的方法。用行內 `code` 包起來就不會動。
 - 模型的思考內容、工具呼叫之間的說明不算最後的回覆，不會被修正。
 
 ## 移除

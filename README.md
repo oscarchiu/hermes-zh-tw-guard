@@ -3,8 +3,8 @@
 [繁體中文](README.zh-TW.md)
 
 A [Hermes Agent](https://hermes-agent.nousresearch.com/) plugin that fixes simplified Chinese characters
-that slip into replies meant to be in Taiwan traditional Chinese, without touching anything a Taiwan reader
-already accepts.
+that slip into replies meant to be in Taiwan traditional Chinese, and leaves characters that are already valid
+traditional (Big5) alone.
 
 **Who it is for:** people who run Hermes in Traditional Chinese, especially with a small local model (Qwen
 and friends), where a prompt rule like "traditional characters only" still lets the odd 说, 让 or 刚 through.
@@ -41,13 +41,27 @@ channel, limit it with `platforms` (below) and keep streaming elsewhere.
 
 ## Install
 
-```sh
-hermes plugins install oscarchiu/hermes-zh-tw-guard --enable
-```
+1. Install OpenCC first (see Requirements) and check that `opencc --version` works. Without it the plugin
+   still loads but changes nothing; it only logs a warning on each reply that needed fixing.
+2. Install the plugin:
 
-For a profile other than the default one, add `-p <profile>`: `hermes -p <profile> plugins install …`.
-Hermes loads plugins when a session starts; restart the gateway (`hermes gateway restart`) for messaging
-platforms. Check it with `hermes plugins show zh-tw-guard`.
+   ```sh
+   hermes plugins install oscarchiu/hermes-zh-tw-guard --enable
+   ```
+
+   For a profile other than the default one, add `-p <profile>`: `hermes -p <profile> plugins install …`.
+   Hermes loads plugins when a session starts; restart the gateway (`hermes gateway restart`) for messaging
+   platforms.
+3. Check that it actually converts, not just that it is installed (`hermes plugins show` only proves the
+   latter). Start a new session and ask the agent to repeat `他刚才说` word for word; the reply should read
+   `他剛才說`, and the Hermes log should have a line `zh-tw-guard: replaced simplified characters`:
+
+   ```sh
+   grep zh-tw-guard ~/.hermes/logs/agent.log | tail -3
+   ```
+
+   (For a profile: `~/.hermes/profiles/<profile>/logs/agent.log`.) A line `opencc not found` means step 1 is
+   missing on the `PATH` Hermes runs with; set `opencc_path`.
 
 ## Settings
 
@@ -55,11 +69,13 @@ Edit them in the Desktop app (Settings → Plugins → zh-TW guard) or with `her
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `platforms` | `[]` | Only fix replies on these platforms, e.g. `["line", "telegram"]`. Empty = every platform. |
+| `platforms` | `[]` | Only fix replies on these platforms, e.g. `["line", "telegram"]`. Use the names Hermes uses for platforms (the keys under `platforms:` in `config.yaml`, plus `cli`). Empty = every platform. |
 | `skip_code` | `true` | Leave fenced code blocks and inline `code` untouched. |
 | `opencc_path` | `""` | Full path to `opencc`. Empty = look it up on `PATH` (set it if the gateway runs without Homebrew on `PATH`). |
 
-## Test
+## Test (for contributors)
+
+In a clone of this repository (`git clone https://github.com/oscarchiu/hermes-zh-tw-guard.git`):
 
 ```sh
 python3 -m unittest discover -s tests -v
@@ -73,6 +89,8 @@ hermes plugins validate .
 - When OpenCC turns a phrase into one of a different length, the plugin falls back to converting the bad
   characters one by one, which loses phrase context (rare).
 - Simplified characters that also exist in Big5 are not detected: 干净 becomes 干淨 (净 fixed, 干 kept).
+- Simplified text you want to keep (a quote, a product name) is converted too; there is no per-message
+  switch. Put it in inline `code` and it is left alone.
 - Model reasoning and commentary between tool calls are not part of the final reply and are not fixed.
 
 ## Uninstall
