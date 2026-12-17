@@ -1,0 +1,33 @@
+name: zh-tw-guard
+label: zh-TW guard
+kind: standalone
+version: 1.0.0
+manifest_version: 2
+api_version: 1
+license: MIT
+homepage: https://github.com/oscarchiu/hermes-zh-tw-guard
+tags: [chinese, zh-tw, traditional-chinese, opencc, local-models]
+description: >
+  Rewrites simplified Chinese characters in the agent's final reply to Taiwan traditional with the
+  local OpenCC CLI (s2tw). Only characters outside Big5 (cp950) are replaced, so text that is
+  already valid in Taiwan (台, 雇, 裡 ...) is never touched. Local, no network, no model call.
+author: Oscar Chiu
+provides_tools: []
+provides_hooks:
+  - transform_llm_output
+config_schema:
+  platforms:
+    type: list
+    default: []
+    label: Platforms
+    description: Only fix replies on these platforms (e.g. ["line", "telegram"]). Empty = every platform.
+  skip_code:
+    type: bool
+    default: true
+    label: Skip code
+    description: Leave fenced code blocks and inline `code` untouched.
+  opencc_path:
+    type: str
+    default: ""
+    label: OpenCC path
+    description: Full path to the opencc binary. Empty = look it up on PATH.
